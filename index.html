@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>4-Lane Car Racing Game</title>
+  <style>
+    body { margin:0; overflow:hidden; font-family:Arial; background:#111; }
+    canvas { display:block; margin:0 auto; background:#222; }
+    #score { position:absolute; top:10px; left:10px; color:white; font-size:24px; z-index:5; }
+    #controls { position:absolute; bottom:20px; width:100%; text-align:center; display:flex; justify-content:center; gap:20px; z-index:5; }
+    .btn { padding:15px 25px; font-size:20px; cursor:pointer; }
+    #startScreen, #gameOverScreen { position:absolute; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.9); color:white; display:flex; flex-direction:column; justify-content:center; align-items:center; z-index:10; }
+    @media (max-width:600px) {
+      canvas { width:100%; height:auto; }
+      .btn { padding:10px 15px; font-size:16px; }
+      #score { font-size:18px; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- Start Screen -->
+<div id="startScreen">
+  <h1>4-Lane Car Racing</h1>
+  <button id="playBtn" class="btn">Start</button>
+</div>
+
+<!-- Game Over Screen -->
+<div id="gameOverScreen" style="display:none;">
+  <h1>Game Over!</h1>
+  <p id="finalScore">Score: 0</p>
+  <button id="restartBtn" class="btn">Restart</button>
+</div>
+
+<div id="score">Score: 0</div>
+<div id="controls">
+  <button id="leftBtn" class="btn">⬅</button>
+  <button id="rightBtn" class="btn">➡</button>
+</div>
+
+<canvas id="gameCanvas" width="400" height="600"></canvas>
+
+<script>
+const canvas = document.getElementById("gameCanvas");
+const ctx = canvas.getContext("2d");
+const scoreDiv = document.getElementById("score");
+const startScreen = document.getElementById("startScreen");
+const gameOverScreen = document.getElementById("gameOverScreen");
+const finalScore = document.getElementById("finalScore");
+
+const leftBtn = document.getElementById("leftBtn");
+const rightBtn = document.getElementById("rightBtn");
+
+const lanes = [50, 150, 250, 350]; // x positions of 4 lanes
+
+// Images
+const playerCar = new Image();
+playerCar.src = "images/player.png";
+
+const enemyCar = new Image();
+enemyCar.src = "images/enemy.png";
+
+// Sounds
+const crashSound = new Audio("sounds/crash.mp3");
+
+// Game variables
+let playerLane = 1; // start lane
+let enemies = [];
+let gameRunning = false;
+let score = 0;
+let speed = 5;
+let enemyInterval;
+let scoreInterval;
+
+// Draw player
+function drawPlayer(){
+  ctx.drawImage(playerCar, lanes[playerLane]-25, canvas.height-120, 50, 100);
+}
+
+// Draw enemies
+function drawEnemies(){
+  for(let e of enemies){
+    ctx.drawImage(enemyCar, lanes[e.lane]-25, e.y, 50, 100);
+  }
+}
+
+// Move enemies
+function moveEnemies(){
+  for(let e of enemies){
+    e.y += speed;
+    // Collision check
+    if(e.y + 100 >= canvas.height-120 && e.lane === playerLane){
+      gameOver();
+    }
+  }
+  enemies = enemies.filter(e => e.y < canvas.height); // remove off-screen enemies
+}
+
+// Create new enemies (one per lane, no lane empty)
+function createEnemies(){
+  enemies = [];
+  for(let i=0;i<4;i++){
+    enemies.push({lane:i, y:-150});
+  }
+}
+
+// Update score and difficulty
+function updateScore(){
+  score++;
+  scoreDiv.innerText = "Score: "+score;
+  if(score % 20 === 0){
+    speed += 1;
+  }
+}
+
+// Main draw
+function draw(){
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+
+  // Draw lanes (optional)
+  for(let i=1;i<4;i++){
+    ctx.fillStyle = "#555";
+    ctx.fillRect(lanes[i]-10,0,2,canvas.height);
+  }
+
+  drawPlayer();
+  drawEnemies();
+  moveEnemies();
+
+  if(gameRunning) requestAnimationFrame(draw);
+}
+
+// Start game
+function startGame(){
+  startScreen.style.display = "none";
+  gameOverScreen.style.display = "none";
+  gameRunning = true;
+  score = 0;
+  speed = 5;
+  playerLane = 1;
+  createEnemies();
+  draw();
+  enemyInterval = setInterval(createEnemies, 2000);
+  scoreInterval = setInterval(updateScore, 1000);
+}
+
+// Game over
+function gameOver(){
+  gameRunning = false;
+  clearInterval(enemyInterval);
+  clearInterval(scoreInterval);
+  crashSound.play();
+  finalScore.innerText = "Score: " + score;
+  gameOverScreen.style.display = "flex";
+}
+
+// Controls
+document.addEventListener("keydown", e=>{
+  if(!gameRunning) return;
+  if(e.key==="ArrowLeft" && playerLane>0) playerLane--;
+  if(e.key==="ArrowRight" && playerLane<3) playerLane++;
+});
+
+leftBtn.addEventListener("click", ()=>{
+  if(gameRunning && playerLane>0) playerLane--;
+});
+rightBtn.addEventListener("click", ()=>{
+  if(gameRunning && playerLane<3) playerLane++;
+});
+
+// Buttons
+document.getElementById("playBtn").addEventListener("click", startGame);
+document.getElementById("restartBtn").addEventListener("click", startGame);
+</script>
+
+</body>
+</html>
